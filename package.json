@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "ioredis": "^6.2.0",
     "kysely": "^0.29.9",
     "next": "16.5.1",
     "pg": "^8.23.1",

@@ -29,6 +29,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  
+  redis:
+    image: redis:7-alpine
+    container_name: aegispay_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
 
 volumes:
   pgdata:
+  redis_data:

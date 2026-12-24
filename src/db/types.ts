@@ -65,3 +65,51 @@ export interface Database {
   ledger_entries: LedgerEntriesTable;
   audit_logs: AuditLogsTable;
 }
+
+export interface RiskAssessmentsTable {
+  id: Generated<string>;
+  transaction_id: string;
+  score: number;
+  decision: 'ALLOW' | 'HOLD_FOR_REVIEW' | 'BLOCK';
+  signals: Record<string, unknown>;
+  llm_explanation: string | null;
+  model_version: Generated<string>;
+  created_at: GeneratedTimestamp;
+}
+
+export interface ReviewQueueTable {
+  id: Generated<string>;
+  transaction_id: string;
+  risk_assessment_id: string;
+  status: Generated<'OPEN' | 'APPROVED' | 'REJECTED'>;
+  reviewer_id: string | null;
+  reviewer_note: string | null;
+  reviewed_at: Date | null;
+  created_at: GeneratedTimestamp;
+  updated_at: GeneratedTimestamp;
+}
+
+export interface WebhookEventsTable {
+  id: Generated<string>;
+  provider: string;
+  event_id: string;
+  event_type: string;
+  signature_valid: boolean;
+  payload: Record<string, unknown>;
+  status: Generated<'RECEIVED' | 'PROCESSED' | 'IGNORED' | 'FAILED'>;
+  error_message: string | null;
+  processed_at: Date | null;
+  created_at: GeneratedTimestamp;
+}
+
+export interface ReconciliationRunsTable {
+  id: Generated<string>;
+  run_date: string;
+  status: 'MATCHED' | 'DISCREPANCY' | 'FAILED';
+  internal_total_credits: Generated<string>;
+  internal_total_debits: Generated<string>;
+  external_total_amount: Generated<string>;
+  mismatch_count: Generated<number>;
+  details: Record<string, unknown>;
+  created_at: GeneratedTimestamp;
+}
