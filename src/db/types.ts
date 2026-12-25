@@ -27,7 +27,7 @@ export interface TransactionsTable {
   id: Generated<string>;
   idempotency_key: string;
   type: 'DEPOSIT' | 'WITHDRAWAL' | 'TRANSFER' | 'REVERSAL';
-  status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'REVERSED';
+  status: 'PENDING' | 'HOLD_FOR_REVIEW' | 'COMPLETED' | 'FAILED' | 'REVERSED';
   amount: BigIntString;
   currency: string;
   source_wallet_id: string;
@@ -64,6 +64,10 @@ export interface Database {
   transactions: TransactionsTable;
   ledger_entries: LedgerEntriesTable;
   audit_logs: AuditLogsTable;
+  risk_assessments: RiskAssessmentsTable;
+  review_queue: ReviewQueueTable;
+  webhook_events: WebhookEventsTable;
+  reconciliation_runs: ReconciliationRunsTable;
 }
 
 export interface RiskAssessmentsTable {

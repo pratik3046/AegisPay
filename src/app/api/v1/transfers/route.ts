@@ -22,16 +22,52 @@ export async function POST(request: Request) {
     }
 
     const result = await transferFunds(parsed.data);
+    const status = result.transaction.status;
+
+    if (result.replayed) {
+      return NextResponse.json(
+        {
+          message: 'Transfer already processed (idempotent replay)',
+          replayed: true,
+          data: result.transaction,
+          risk: result.risk,
+        },
+        { status: 200 }
+      );
+    }
+
+    if (status === 'HOLD_FOR_REVIEW') {
+      return NextResponse.json(
+        {
+          message: 'Transfer held for manual risk review',
+          replayed: false,
+          data: result.transaction,
+          risk: result.risk,
+        },
+        { status: 202 }
+      );
+    }
+
+    if (status === 'FAILED') {
+      return NextResponse.json(
+        {
+          message: 'Transfer blocked by risk engine',
+          replayed: false,
+          data: result.transaction,
+          risk: result.risk,
+        },
+        { status: 403 }
+      );
+    }
 
     return NextResponse.json(
       {
-        message: result.replayed
-          ? 'Transfer already processed (idempotent replay)'
-          : 'Transfer completed',
-        replayed: result.replayed,
+        message: 'Transfer completed',
+        replayed: false,
         data: result.transaction,
+        risk: result.risk,
       },
-      { status: result.replayed ? 200 : 201 }
+      { status: 201 }
     );
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : '';
