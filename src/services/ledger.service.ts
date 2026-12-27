@@ -2,6 +2,7 @@ import { db } from '@/db';
 import { assertTransition } from '@/lib/state-machine';
 import { recordAndMeasureVelocity } from '@/risk/velocity';
 import { evaluateRisk } from '@/risk/scorer';
+import { enqueueRiskExplanation } from '@/risk/queue';
 
 export interface DepositInput {
   idempotencyKey: string;
@@ -306,7 +307,7 @@ export async function transferFunds(input: TransferInput) {
   );
   const risk = evaluateRisk(amount, velocity);
 
-  return db.transaction().execute(async (trx) => {
+  const result = await db.transaction().execute(async (trx) => {
     // 2. Re-check idempotency inside the DB transaction (race-condition safety)
     const existing = await trx
       .selectFrom('transactions')
@@ -517,4 +518,20 @@ export async function transferFunds(input: TransferInput) {
 
     return { replayed: false, transaction: completedTxn, risk: assessment };
   });
+
+  // Enqueue AI explanation AFTER commit so the worker can read the committed row
+  if (result.risk && result.transaction.status === 'HOLD_FOR_REVIEW') {
+    enqueueRiskExplanation({
+      assessmentId: result.risk.id,
+      transactionId: result.transaction.id,
+      amountPaise: result.transaction.amount,
+      score: result.risk.score,
+      decision: result.risk.decision,
+      signals: risk.signals,
+    }).catch((err) => {
+      console.error('Failed to enqueue risk explanation job:', err);
+    });
+  }
+
+  return result;
 }
