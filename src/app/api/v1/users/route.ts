@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createUserWithWallet } from '@/app/sevices/wallet.service';
+import { createUserWithWallet } from '@/app/services/wallet.service';
 
 const createUserSchema = z.object({
   email: z.string().email('Please provide a valid email address'),
