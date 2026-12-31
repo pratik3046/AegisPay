@@ -13,7 +13,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { errorResponse } = await requireRole(['ADMIN']);
+  const { session, errorResponse } = await requireRole(['ADMIN']);
   if (errorResponse) return errorResponse;
 
   try {
@@ -31,6 +31,7 @@ export async function POST(
     const result = await decideReview({
       reviewId: id,
       ...parsed.data,
+      decidedBy: session.userId,
     });
 
     return NextResponse.json(

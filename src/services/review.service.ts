@@ -6,6 +6,7 @@ export interface DecideReviewInput {
   action: 'APPROVE' | 'REJECT';
   fromWalletId?: string;
   toWalletId?: string;
+  decidedBy?: string;
 }
 
 export async function listOpenReviews() {
@@ -73,7 +74,7 @@ export async function decideReview(input: DecideReviewInput) {
 
       const updatedReview = await trx
         .updateTable('review_queue')
-        .set({ status: 'REJECTED' })
+        .set({ status: 'REJECTED', decided_by: input.decidedBy ?? null })
         .where('id', '=', review.id)
         .returningAll()
         .executeTakeFirstOrThrow();
@@ -162,7 +163,7 @@ export async function decideReview(input: DecideReviewInput) {
 
     const updatedReview = await trx
       .updateTable('review_queue')
-      .set({ status: 'APPROVED' })
+      .set({ status: 'APPROVED', decided_by: input.decidedBy ?? null })
       .where('id', '=', review.id)
       .returningAll()
       .executeTakeFirstOrThrow();

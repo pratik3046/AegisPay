@@ -5,6 +5,7 @@ export interface ReverseTransactionInput {
   originalTransactionId: string;
   idempotencyKey: string;
   reason?: string;
+  initiatedBy?: string;
 }
 
 export class ReversalError extends Error {
@@ -130,6 +131,7 @@ export async function reverseTransaction(input: ReverseTransactionInput) {
         source_wallet_id: recipientWalletId,
         destination_wallet_id: senderWalletId,
         reference_transaction_id: original.id,
+        initiated_by: input.initiatedBy ?? null,
         failure_reason: input.reason ?? null,
         completed_at: now,
       })

@@ -37,6 +37,7 @@ export interface TransactionsTable {
   source_wallet_id: string;
   destination_wallet_id: string;
   reference_transaction_id: string | null;
+  initiated_by: string | null;
   failure_reason: string | null;
   created_at: GeneratedTimestamp;
   completed_at: Timestamp | null;
@@ -92,6 +93,7 @@ export interface ReviewQueueTable {
   status: Generated<'OPEN' | 'APPROVED' | 'REJECTED'>;
   reviewer_id: string | null;
   reviewer_note: string | null;
+  decided_by: string | null;
   reviewed_at: Date | null;
   created_at: GeneratedTimestamp;
   updated_at: GeneratedTimestamp;

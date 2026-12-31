@@ -12,7 +12,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { errorResponse } = await requireRole(['ADMIN']);
+  const { session, errorResponse } = await requireRole(['ADMIN']);
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
@@ -37,6 +37,7 @@ export async function POST(
       originalTransactionId: id,
       idempotencyKey: parsed.data.idempotencyKey,
       reason: parsed.data.reason,
+      initiatedBy: session.userId,
     });
 
     return NextResponse.json(

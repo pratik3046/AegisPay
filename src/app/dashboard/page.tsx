@@ -72,6 +72,18 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [actionMsg, setActionMsg] = useState<string>('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [fromWalletId, setFromWalletId] = useState('');
+  const [toWalletId, setToWalletId] = useState('');
+  const [simAmountInr, setSimAmountInr] = useState('1000');
+  const [simResult, setSimResult] = useState<{ status: number; label: string; detail: string } | null>(null);
+  const [simBusy, setSimBusy] = useState(false);
+
+  useEffect(() => {
+    if (wallets.length >= 2 && !fromWalletId && !toWalletId) {
+      setFromWalletId(wallets[0].wallet_id);
+      setToWalletId(wallets[1].wallet_id);
+    }
+  }, [wallets, fromWalletId, toWalletId]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -143,6 +155,56 @@ export default function DashboardPage() {
     }
   }
 
+  async function handleSimulateTransfer(e: React.FormEvent) {
+    e.preventDefault();
+    setSimBusy(true);
+    setSimResult(null);
+
+    try {
+      const amountNum = Number(simAmountInr);
+      if (!Number.isFinite(amountNum) || amountNum <= 0) {
+        setSimResult({ status: 400, label: 'INVALID_AMOUNT', detail: 'Enter a positive INR amount.' });
+        return;
+      }
+
+      const amountPaise = String(Math.round(amountNum * 100));
+      const idempotencyKey = `sim-${Date.now()}`;
+
+      const res = await fetch('/api/v1/transfers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          idempotencyKey,
+          fromWalletId,
+          toWalletId,
+          amountPaise,
+        }),
+      });
+
+      const data = await res.json();
+      const label =
+        res.status === 201 || res.status === 200
+          ? 'ALLOW (COMPLETED)'
+          : res.status === 202
+          ? 'HOLD_FOR_REVIEW'
+          : res.status === 403
+          ? 'BLOCKED'
+          : `HTTP ${res.status}`;
+
+      setSimResult({
+        status: res.status,
+        label,
+        detail: data.message || data.error || JSON.stringify(data),
+      });
+
+      await loadAll();
+    } catch {
+      setSimResult({ status: 500, label: 'NETWORK_ERROR', detail: 'Failed to reach /api/v1/transfers.' });
+    } finally {
+      setSimBusy(false);
+    }
+  }
+
   async function handleLogout() {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
     router.push('/login');
@@ -203,6 +265,79 @@ export default function DashboardPage() {
                   </div>
                 ))}
               </div>
+            </section>
+
+            {/* Live Transfer Simulator */}
+            <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+              <h2 className="mb-1 text-lg font-semibold text-white">Live Transfer Simulator</h2>
+              <p className="mb-4 text-xs text-slate-400">
+                Demo ALLOW (201), HOLD_FOR_REVIEW (202), and BLOCK (403) right from the browser.
+              </p>
+              <form onSubmit={handleSimulateTransfer} className="grid gap-3 md:grid-cols-4 md:items-end">
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">From Wallet</label>
+                  <select
+                    value={fromWalletId}
+                    onChange={(e) => setFromWalletId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    {wallets.map((w) => (
+                      <option key={w.wallet_id} value={w.wallet_id}>
+                        {w.full_name} ({formatInr(w.balance)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">To Wallet</label>
+                  <select
+                    value={toWalletId}
+                    onChange={(e) => setToWalletId(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    {wallets.map((w) => (
+                      <option key={w.wallet_id} value={w.wallet_id}>
+                        {w.full_name} ({formatInr(w.balance)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Amount (INR)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={simAmountInr}
+                    onChange={(e) => setSimAmountInr(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={simBusy || !fromWalletId || !toWalletId || fromWalletId === toWalletId}
+                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                >
+                  {simBusy ? 'Sending...' : 'Send Transfer'}
+                </button>
+              </form>
+
+              {simResult && (
+                <div
+                  className={`mt-4 rounded-lg border px-3 py-2 text-xs ${
+                    simResult.status === 201 || simResult.status === 200
+                      ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300'
+                      : simResult.status === 202
+                      ? 'border-amber-500/40 bg-amber-950/40 text-amber-300'
+                      : 'border-red-500/40 bg-red-950/40 text-red-300'
+                  }`}
+                >
+                  <span className="font-semibold">{simResult.label}:</span> {simResult.detail}
+                </div>
+              )}
             </section>
 
             {/* Flagged Review Queue */}

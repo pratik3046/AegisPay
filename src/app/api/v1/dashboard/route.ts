@@ -29,6 +29,7 @@ export async function GET() {
         'amount',
         'currency',
         'reference_transaction_id',
+        'initiated_by',
         'failure_reason',
         'created_at',
       ])
