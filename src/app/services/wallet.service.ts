@@ -13,6 +13,7 @@ export async function createUserWithWallet(input: {
       .values({
         email: input.email,
         full_name: input.fullName,
+        role: 'USER',
       })
       .returningAll()
       .executeTakeFirstOrThrow();
