@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+
+  /* Light — Warm Paper */
+  --color-light-primary: #111315;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-hover: #262A30;
+  --color-light-canvas: #F8F8F6;
+  --color-light-on-canvas: #111315;
+  --color-light-surface: #FFFFFF;
+  --color-light-on-surface: #111315;
+  --color-light-surface-recessed: #F2F2EE;
+  --color-light-on-surface-recessed: #111315;
+  --color-light-secondary-ink: #52565E;
+  --color-light-muted-ink: #7D828C;
+  --color-light-border: #E4E4DF;
+  --color-light-border-strong: #D0D0C8;
+
+  --color-light-completed: #0D6832;
+  --color-light-on-completed: #FFFFFF;
+  --color-light-completed-container: #ECFDF3;
+  --color-light-on-completed-container: #0D6832;
+
+  --color-light-hold: #B45309;
+  --color-light-on-hold: #FFFFFF;
+  --color-light-hold-container: #FFFBEB;
+  --color-light-on-hold-container: #92400E;
+
+  --color-light-block: #B91C1C;
+  --color-light-on-block: #FFFFFF;
+  --color-light-block-container: #FEF2F2;
+  --color-light-on-block-container: #B91C1C;
+
+  --color-light-pending: #0369A1;
+  --color-light-on-pending: #FFFFFF;
+  --color-light-pending-container: #F0F9FF;
+  --color-light-on-pending-container: #0369A1;
+
+  --color-light-reversed: #5B4B8A;
+  --color-light-on-reversed: #FFFFFF;
+  --color-light-reversed-container: #F5F3FF;
+  --color-light-on-reversed-container: #5B4B8A;
+
+  /* Dark — Obsidian Charcoal */
+  --color-dark-primary: #F3F4F6;
+  --color-dark-on-primary: #0D0E10;
+  --color-dark-primary-hover: #E5E7EB;
+  --color-dark-canvas: #0D0E10;
+  --color-dark-on-canvas: #F3F4F6;
+  --color-dark-surface: #141619;
+  --color-dark-on-surface: #F3F4F6;
+  --color-dark-surface-recessed: #1A1D21;
+  --color-dark-on-surface-recessed: #F3F4F6;
+  --color-dark-secondary-ink: #9CA3AF;
+  --color-dark-muted-ink: #6B7280;
+  --color-dark-border: #262A30;
+  --color-dark-border-strong: #373C44;
+
+  --color-dark-completed: #34D399;
+  --color-dark-on-completed: #0D0E10;
+  --color-dark-completed-container: #064E3B;
+  --color-dark-on-completed-container: #A7F3D0;
+
+  --color-dark-hold: #FBBF24;
+  --color-dark-on-hold: #0D0E10;
+  --color-dark-hold-container: #451A03;
+  --color-dark-on-hold-container: #FDE68A;
+
+  --color-dark-block: #F87171;
+  --color-dark-on-block: #0D0E10;
+  --color-dark-block-container: #450A0A;
+  --color-dark-on-block-container: #FECACA;
+
+  --color-dark-pending: #38BDF8;
+  --color-dark-on-pending: #0D0E10;
+  --color-dark-pending-container: #082F49;
+  --color-dark-on-pending-container: #BAE6FD;
+
+  --color-dark-reversed: #A78BFA;
+  --color-dark-on-reversed: #0D0E10;
+  --color-dark-reversed-container: #2E1065;
+  --color-dark-on-reversed-container: #DDD6FE;
+
+  /* Typography helpers */
+  --text-mono-micro: 11px;
+  --text-mono-micro--line-height: 14px;
+  --text-mono-micro--letter-spacing: 0.06em;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-light-canvas);
+  color: var(--color-light-on-canvas);
+}
+
+html.dark,
+html.dark body {
+  background-color: var(--color-dark-canvas);
+  color: var(--color-dark-on-canvas);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

@@ -1,6 +1,6 @@
 # AegisPay (`wallet-ledger`)
 
-A double-entry digital wallet ledger and payment operations platform built with Next.js 16, TypeScript, Kysely, PostgreSQL 16, and Redis 7. The core money engine enforces exact integer paise accounting (`BIGINT`), deadlock-free pessimistic row locking, idempotent payment APIs, and append-only database immutability, paired with an isolated risk engine, HMAC-verified webhooks, RBAC-protected ops dashboard, and automated reconciliation.
+A double-entry digital wallet ledger and payment operations platform built with Next.js 16, TypeScript, Kysely, PostgreSQL 16, and Redis 7. The core money engine enforces exact integer paise accounting (`BIGINT`), deadlock-free pessimistic row locking, idempotent payment APIs, and append-only database immutability, paired with an isolated risk engine, HMAC-verified webhooks, RBAC-protected ops console, and automated reconciliation.
 
 ---
 
@@ -11,7 +11,12 @@ A double-entry digital wallet ledger and payment operations platform built with 
 - **Risk Engine & Async AI Worker**: Redis sliding-window velocity tracking (`txns/min`, `amount/hr`, `unique recipients/hr`), deterministic rule scoring (`0-100` -> `ALLOW`, `HOLD_FOR_REVIEW`, `BLOCK`), post-commit Redis job enqueueing, and a background worker (`src/risk/worker.ts`) that enriches held transfers with plain-English explanations via Gemini (with a deterministic fallback when `GEMINI_API_KEY` is unset).
 - **Auth, RBAC & Audit Attribution**: `scrypt` password hashing, HMAC-signed cookies backed by revocable Redis sessions (`aegispay_session`), `requireRole(['ADMIN'])` guards on ops endpoints, and user attribution columns (`review_queue.decided_by`, `transactions.initiated_by`).
 - **Webhooks & Reconciliation**: HMAC-SHA256 verified provider webhook endpoint deduplicated on `(provider, event_id)`, plus CLI scripts for sending mock webhooks and running ledger reconciliation.
-- **Ops Dashboard (`/dashboard`)**: Admin UI featuring wallet balances, a Live Transfer Simulator (`201` ALLOW / `202` HOLD / `403` BLOCK), the Open Risk Reviews queue with Approve/Reject actions and AI explanations, recent transactions with one-click reversal, and reconciliation history.
+- **Swiss Ledger Utility UI (Stitch Design System)**:
+  - Daylight-first **Warm Paper Light Mode** (`#F8F8F6` canvas, `#FFFFFF` surfaces, `#E4E4DF` hairlines) with an optional **Obsidian Charcoal Dark Mode** (`#0D0E10` canvas) persisted in `localStorage` (`aegispay_theme`).
+  - Typography powered by `Geist` (UI/headings) and `Geist Mono` with `tabular-nums` (INR figures, risk scores, UUIDs, idempotency keys, timestamps).
+  - **Institutional Landing (`/`)**: Split hero with an interactive 3-state Settlement & Triage Docket (`ALLOW 201` / `HOLD 202` / `BLOCK 403`), four-primitive system architecture grid, and deterministic risk scoring specification.
+  - **Admin Sign In (`/login`)**: Split-screen operator authentication with password visibility toggle, `?expired=1` session-expiry banner, and inline `401` error handling.
+  - **Operations Console (`/dashboard`)**: Fixed `240px` sidebar (collapsible mobile drawer) with six views: **Overview** (4-cell KPI strip, Attention Queue, Treasury Snapshot, Recent Ledger Activity), **Review Queue** (priority-sorted risk triage cards, `3000ms` polling while AI briefs are pending, Dual-Wallet Approval Drawer), **Wallets & Money Ops** (wallet grid, Create User & Wallet, Deposit/Withdraw forms), **Transfer Simulator** (presets + HTTP Response Inspector), **Ledger** (search + status/type filters, Reversal Confirmation Modal with reason counter), and **Reconciliation** (credit/debit variance table + expandable JSON inspector).
 
 ---
 
@@ -20,7 +25,7 @@ A double-entry digital wallet ledger and payment operations platform built with 
 1. **Double-Entry Accounting (`SUM(CREDIT) - SUM(DEBIT) === 0`)**
    Every balance change writes paired `DEBIT` and `CREDIT` rows to `ledger_entries` inside a single ACID transaction. External inflows and outflows balance against seeded system pools (`SYSTEM_LIQUIDITY_IN`, `SYSTEM_LIQUIDITY_OUT`).
 2. **Exact Integer Math (Paise)**
-   Monetary values are stored as PostgreSQL `BIGINT` (e.g., `10000` = INR 100.00) and computed in TypeScript using `BigInt` to prevent floating-point drift.
+   Monetary values are stored as PostgreSQL `BIGINT` (e.g., `10000` = INR 100.00) and computed/formatted using `BigInt` (`src/lib/money.ts`) to prevent floating-point drift.
 3. **Non-Negative User Balances**
    The `chk_user_wallet_non_negative` constraint prevents `USER` wallets from going negative while allowing `SYSTEM` liquidity pools to hold offsetting balances.
 4. **Deadlock-Free Pessimistic Locking**
@@ -42,7 +47,7 @@ A double-entry digital wallet ledger and payment operations platform built with 
 | Language & Validation | TypeScript `^5`, Zod `^4.6.7` |
 | Database & Query Builder | PostgreSQL `16-alpine`, Kysely `^0.29.9`, `pg` `^8.23.1` |
 | Cache, Velocity & Queue | Redis `7-alpine`, `ioredis` `^6.2.0` |
-| Styling | Tailwind CSS `4.3.3` |
+| Styling & Typography | Tailwind CSS `4.3.3` (`@custom-variant dark`), `Geist`, `Geist Mono` |
 | Local Infrastructure | Docker Compose (`postgres:16-alpine`, `adminer:latest`, `redis:7-alpine`) |
 | AI Explanations | Gemini API (`GEMINI_API_KEY`, with deterministic fallback) |
 
@@ -79,7 +84,16 @@ AegisPay/
     │
     ├── lib/
     │   ├── auth.ts                     # scrypt hashing, HMAC+Redis sessions, requireRole()
+    │   ├── money.ts                    # BigInt paise <-> INR formatting, IST timestamps, shortId()
     │   └── state-machine.ts            # Allowed transaction status transitions
+    │
+    ├── components/
+    │   ├── BrandMark.tsx               # Geometric AegisPay ledger mark
+    │   ├── ThemeToggle.tsx             # Light / dark mode switch (localStorage)
+    │   ├── StatusBadge.tsx             # Semantic hairline badges for ledger & risk states
+    │   ├── SettlementDocket.tsx        # Interactive 3-state hero preview docket on /
+    │   └── ops/
+    │       └── ReviewCard.tsx          # Risk triage card (score bar, velocity telemetry, AI brief)
     │
     ├── services/
     │   ├── ledger.service.ts           # depositFunds, withdrawFunds, transferFunds (risk-gated)
@@ -93,13 +107,13 @@ AegisPay/
     │   └── worker.ts                   # Background worker enriching held reviews via Gemini/fallback
     │
     └── app/
-        ├── layout.tsx
-        ├── globals.css
-        ├── page.tsx                    # App entry page
+        ├── layout.tsx                  # Geist / Geist Mono fonts, AegisPay metadata, theme bootstrap script
+        ├── globals.css                 # Swiss Ledger Utility design tokens (light & dark)
+        ├── page.tsx                    # Institutional landing page
         ├── login/
-        │   └── page.tsx                # Admin sign-in UI
+        │   └── page.tsx                # Split-screen admin sign-in UI
         ├── dashboard/
-        │   └── page.tsx                # Ops Dashboard (wallets, transfer simulator, reviews, txns, recon)
+        │   └── page.tsx                # 6-view Operations Console
         ├── services/
         │   └── wallet.service.ts       # Atomic user + wallet + audit log creation
         └── api/v1/
@@ -166,8 +180,9 @@ npm run dev
 ```
 
 App and API run at [http://localhost:3000](http://localhost:3000).
-- Admin login: [http://localhost:3000/login](http://localhost:3000/login)
-- Ops Dashboard: [http://localhost:3000/dashboard](http://localhost:3000/dashboard)
+- Institutional Landing: [http://localhost:3000](http://localhost:3000)
+- Admin Sign In: [http://localhost:3000/login](http://localhost:3000/login)
+- Operations Console: [http://localhost:3000/dashboard](http://localhost:3000/dashboard)
 
 To run the background AI risk explanation worker in a separate terminal, execute `src/risk/worker.ts` (for example via `npx tsx src/risk/worker.ts`).
 
@@ -199,7 +214,7 @@ To run the background AI risk explanation worker in a separate terminal, execute
 ### Admin / Ops APIs (`requireRole(['ADMIN'])`)
 - `GET /api/v1/dashboard` - Returns wallets, the 20 most recent transactions (including `initiated_by`), and the 10 most recent reconciliation runs.
 - `GET /api/v1/reviews` - Lists open `review_queue` items joined with transaction and risk assessment data.
-- `POST /api/v1/reviews/[id]/decide` - Approves or rejects a held transfer and records `decided_by` (`session.userId`).
+- `POST /api/v1/reviews/[id]/decide` - Approves or rejects a held transfer (requiring `fromWalletId` and `toWalletId` on `APPROVE`) and records `decided_by` (`session.userId`).
 - `POST /api/v1/transactions/[id]/reverse` - Reverses a `COMPLETED` `TRANSFER` via compensating double-entry rows and records `initiated_by` (`session.userId`).
 
 ### Webhooks
