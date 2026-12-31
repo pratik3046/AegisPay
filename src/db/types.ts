@@ -4,11 +4,15 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 export type GeneratedTimestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 export type BigIntString = ColumnType<string, string | number | bigint, string | number | bigint>;
 
+
+
 export interface UsersTable {
   id: Generated<string>;
   email: string;
   full_name: string;
   created_at: GeneratedTimestamp;
+  role: 'USER' | 'ADMIN';
+  password_hash: string | null;
 }
 
 export interface WalletsTable {

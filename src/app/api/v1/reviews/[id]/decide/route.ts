@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { decideReview } from '@/services/review.service';
+import { requireRole } from '@/lib/auth';
 
 const decideSchema = z.object({
   action: z.enum(['APPROVE', 'REJECT']),
@@ -12,6 +13,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { errorResponse } = await requireRole(['ADMIN']);
+  if (errorResponse) return errorResponse;
+
   try {
     const { id } = await context.params;
     const body = await request.json();

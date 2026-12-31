@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ReversalError, reverseTransaction } from '@/services/reversal.service';
+import { requireRole } from '@/lib/auth';
 
 const reverseSchema = z.object({
   idempotencyKey: z.string().min(1),
@@ -11,6 +12,9 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { errorResponse } = await requireRole(['ADMIN']);
+  if (errorResponse) return errorResponse;
+
   const { id } = await context.params;
 
   let body: unknown;
